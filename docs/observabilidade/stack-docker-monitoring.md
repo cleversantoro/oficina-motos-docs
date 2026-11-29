@@ -12,7 +12,7 @@ flowchart LR
     API["OficinaMotos.API (.NET 8)"] -->|"OTLP gRPC :4317 / HTTP :4318 (Traces, Métricas, Logs)"| OTEL["otel-collector (:4317, :4318)"]
     OTEL -->|"Exposição Prometheus :8889"| PROM["Prometheus (:9090)"]
     OTEL -->|"OTLP gRPC tempo:4317"| TEMPO["Tempo (:3200)"]
-    OTEL -.->|"OTLP HTTP loki:3100/otlp (a habilitar em OBS-06)"| LOKI["Loki (:3100)"]
+    OTEL -->|"OTLP HTTP loki:3100/otlp"| LOKI["Loki (:3100)"]
     PROM --> GRAF["Grafana (:3000)"]
     TEMPO --> GRAF
     LOKI --> GRAF
@@ -33,19 +33,20 @@ flowchart LR
 ## Configurações Detalhadas das Ferramentas
 
 ### 1. OpenTelemetry Collector (`C:\Projetos\Monitoring\otel\config.yml`)
-- **Extensões**: `health_check` (porta `13133`).
+- **Extensões**: `health_check` (`endpoint: 0.0.0.0:13133`).
 - **Receivers**:
   - `otlp.protocols.grpc`: `0.0.0.0:4317`
   - `otlp.protocols.http`: `0.0.0.0:4318`
 - **Processors**: `batch`.
 - **Exporters**:
   - `prometheus`: expõe métricas recebidas via OTLP em `0.0.0.0:8889`.
-  - `otlp/tempo`: encaminha traces para `tempo:4317` (`tls.insecure: true`).
+  - `otlp_grpc/tempo`: encaminha traces para `tempo:4317` (`tls.insecure: true`).
+  - `otlp_http/loki`: encaminha logs OTLP para `http://loki:3100/otlp` (`tls.insecure: true`).
   - `debug`: saída de diagnóstico no stdout do container.
-- **Pipelines atuais**:
+- **Pipelines ativos**:
   - `metrics`: `otlp` → `batch` → `prometheus`
-  - `traces`: `otlp` → `batch` → `otlp/tempo`, `debug`
-  - `logs`: `otlp` → `batch` → `debug` *(pendente adicionar exporter `otlphttp/loki` em `OBS-06` para persistir logs no Loki)*
+  - `traces`: `otlp` → `batch` → `otlp_grpc/tempo`, `debug`
+  - `logs`: `otlp` → `batch` → `otlp_http/loki`, `debug`
 
 ### 2. Prometheus (`C:\Projetos\Monitoring\prometheus\prometheus.yml`)
 - **Intervalo global**: `scrape_interval: 5s` e `evaluation_interval: 5s`.
@@ -59,8 +60,7 @@ flowchart LR
 - **Autenticação**: `auth_enabled: false`.
 - **Portas**: HTTP `3100`, gRPC `9096`.
 - **Storage**: `filesystem` (`/loki/chunks`, `/loki/rules`), schema `v13` com `store: tsdb`, índice diário (`24h`).
-- **Limites**: `allow_structured_metadata: false`, `reject_old_samples: true` (`168h` / 7 dias), compactor com retenção habilitada.
-- **Nota para OTLP**: para receber logs OTLP diretamente do `otel-collector` com atributos estruturados (`TraceId`, `SpanId`, etc.), habilitar `allow_structured_metadata: true` em `loki/config.yml` no passo `OBS-06`.
+- **Limites**: `allow_structured_metadata: true` (habilitado para ingestão OTLP com atributos estruturados como `TraceId` e `SpanId`), `reject_old_samples: true` (`168h` / 7 dias), compactor com retenção habilitada.
 
 ### 4. Tempo (`C:\Projetos\Monitoring\tempo\tempo.yml`)
 - **Porta HTTP**: `3200`.
@@ -73,10 +73,10 @@ flowchart LR
 - **Provisionamento**:
   - `./grafana/provisioning` → `/etc/grafana/provisioning:ro`
   - `./grafana/dashboards` → `/var/lib/grafana/dashboards:ro`
-- **Datasources a conectar na rede `monitoring`**:
-  - Prometheus: `http://prometheus:9090`
-  - Tempo: `http://tempo:3200`
-  - Loki: `http://loki:3100`
+- **Datasources provisionados** (`C:\Projetos\Monitoring\grafana\provisioning\datasources\datasources.yml`):
+  - **Prometheus**: `http://prometheus:9090` (default)
+  - **Tempo**: `http://tempo:3200` (com `tracesToLogsV2` apontando para o `Loki`)
+  - **Loki**: `http://loki:3100` (com `derivedFields` extraindo `TraceID` para navegação direta ao `Tempo`)
 
 ---
 
