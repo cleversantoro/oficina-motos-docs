@@ -19,7 +19,7 @@
 
 ### Ponto 1 — Health Checks (Liveness & Readiness + MySQL)
 - [x] **OBS-01** Implementar Health Checks na `OficinaMotos.API`
-  - **Objetivo**: expor endpoints de saúde para monitoramento, Docker/Kubernetes e diagnóstico de conectividade com o banco MySQL (`oficina_db_new`).
+  - **Objetivo**: expor endpoints de saúde para monitoramento, Docker/Kubernetes e diagnóstico de conectividade com o banco MySQL (`oficina_db`).
   - **Arquivos alvo**:
     - `oficina-motos-api/src/OficinaMotos.API/OficinaMotos.API.csproj`
     - `oficina-motos-api/src/OficinaMotos.API/Program.cs`

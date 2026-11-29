@@ -77,6 +77,8 @@ flowchart LR
   - **Prometheus**: `http://prometheus:9090` (default)
   - **Tempo**: `http://tempo:3200` (com `tracesToLogsV2` apontando para o `Loki`)
   - **Loki**: `http://loki:3100` (com `derivedFields` extraindo `TraceID` para navegação direta ao `Tempo`)
+- **Dashboard provisionado** (`C:\Projetos\Monitoring\grafana\dashboards\oficina-motos-api.json` via `provisioning/dashboards/dashboards.yml`):
+  - Pasta **Oficina Motos** → **OficinaMotos.API — Observabilidade** (`http://localhost:3000/d/oficina-motos-api`) com painéis de HTTP (RPS, erros 5xx, latência P50/P95/P99, rotas mais lentas), Negócio (`OficinaMotos.Business`), Runtime .NET (GC, ThreadPool, exceções) e Logs recentes (Loki → Tempo).
 
 ---
 
